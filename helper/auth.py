@@ -1,10 +1,11 @@
 # Imports
 import jwt
+import os
 from datetime import datetime, timedelta
 
 
 class Auth:
-    __SECRET_KEY = '7H15_i5_@_s3cr37_k3Y'
+    __SECRET_KEY = os.environ.get('JWT_SECRET_KEY', '7H15_i5_@_s3cr37_k3Y')
 
     def encode_auth_token(self, username):
         try:
