@@ -31,18 +31,17 @@ class Auth:
                 'sub': username
             }
 
-            return jwt.encode(payload=payload, key="", algorithm='HS256')
+            return jwt.encode(payload=payload, key=self.__SECRET_KEY, algorithm='HS256')
         except Exception as e:
             return e
 
     def decode_insecure_auth_token(self, token):
-        username = jwt.decode(jwt=token, key="", algorithms='HS256', options={"verify_signature": False})
+        username = jwt.decode(jwt=token, key=self.__SECRET_KEY, algorithms='HS256')
 
         return username["sub"]
     
 
     def weak_auth_token(self, username):
-        key = "secret"
         try:
             payload = {
                 'exp': datetime.utcnow() + timedelta(days=0, hours=1),
@@ -50,12 +49,11 @@ class Auth:
                 'sub': username
             }
 
-            return jwt.encode(payload=payload, key=key, algorithm='HS256')
+            return jwt.encode(payload=payload, key=self.__SECRET_KEY, algorithm='HS256')
         except Exception as e:
             return e
         
     def decode_weak_auth_token(self, token):
-        key = "secret"
-        username = jwt.decode(jwt=token, key=key, algorithms='HS256')
+        username = jwt.decode(jwt=token, key=self.__SECRET_KEY, algorithms='HS256')
 
         return username["sub"]
