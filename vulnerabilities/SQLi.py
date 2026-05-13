@@ -19,10 +19,9 @@ def sqli_low(username, password):
         return "User Exists"
 
     try:
-        stmt = "SELECT userid, username FROM users WHERE username='%s' AND password='%s'" \
-               % (str(username), str(password))
+        stmt = "SELECT userid, username FROM users WHERE username=? AND password=?"
 
-        result = cur.execute(stmt)
+        result = cur.execute(stmt, (str(username), str(password)))
 
     except sqlite3.OperationalError as e:
         return e
@@ -37,9 +36,9 @@ def sqli_medium(userid):
     cur = dbmanager.get_db_connection().cursor()
 
     try:
-        stmt = "SELECT userid, username FROM users WHERE userid='%s'" % (str(userid))
+        stmt = "SELECT userid, username FROM users WHERE userid=?"
 
-        result = cur.execute(stmt)
+        result = cur.execute(stmt, (str(userid),))
 
     except sqlite3.OperationalError as e:
         return e
@@ -60,9 +59,9 @@ def sqli_hard(usernameid):
         usernameid = usernameid.replace("#", "'")
 
     try:
-        stmt = "SELECT userid, username FROM users WHERE userid='%s'" % (str(usernameid))
+        stmt = "SELECT userid, username FROM users WHERE userid=?"
 
-        result = cur.execute(stmt)
+        result = cur.execute(stmt, (str(usernameid),))
     except sqlite3.OperationalError as e:
         return e
 
