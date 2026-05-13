@@ -592,7 +592,10 @@ def brute_force():
             time.sleep(2.0)
             result = bf.brute_force_low(username=username, password=password)
         if session['level'] == 2:
-            return redirect(url_for('brute_force_hard', username=username, password=password))
+            # Store credentials in session temporarily to avoid exposing them in URL
+            session['temp_username'] = username
+            session['temp_password'] = password
+            return redirect(url_for('brute_force_hard'))
 
         return render_template('vulnerabilities/brute-force.html', msg=result)
 
@@ -602,8 +605,17 @@ def brute_force():
 @is_logged
 @limiter.limit("2/second")
 def brute_force_hard():
-    username = request.args.get('username')
-    password = request.args.get('password')
+    # Retrieve credentials from session instead of URL parameters
+    username = session.get('temp_username')
+    password = session.get('temp_password')
+    
+    # Clear temporary credentials from session after use
+    session.pop('temp_username', None)
+    session.pop('temp_password', None)
+    
+    if not username or not password:
+        return render_template('vulnerabilities/brute-force.html', msg="Invalid request")
+    
     bf = BruteForce
     result = bf.brute_force_low(username=username, password=password)
     return render_template('vulnerabilities/brute-force.html', msg=result)
