@@ -1,6 +1,6 @@
 # Imports
 import sqlite3
-from hashlib import md5
+import bcrypt
 
 
 class DBManager:
@@ -44,15 +44,15 @@ class DBManager:
             self.close_db_connection()
             password_db = data[1]
 
-            password = md5(bytes(password, encoding='utf-8')).hexdigest()
-
-            # Check Passwords
-            if password == password_db:
+            # Check Passwords using bcrypt
+            if bcrypt.checkpw(password.encode('utf-8'), password_db.encode('utf-8')):
                 return True
 
     def update_pass(self, username, password):
         self.create_db_connection()
-        password = md5(bytes(password, encoding='utf-8')).hexdigest()
+        # Hash password with bcrypt using a salt
+        salt = bcrypt.gensalt()
+        password = bcrypt.hashpw(password.encode('utf-8'), salt).decode('utf-8')
         result = self.cur.execute("UPDATE users SET password= ? WHERE username= ?", (password, username))
         
         if result:
