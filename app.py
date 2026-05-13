@@ -6,6 +6,7 @@ from functools import wraps
 from random import randint
 from jinja2 import Environment
 from urllib import parse, error
+from werkzeug.utils import secure_filename
 from helper import functioning
 from helper.auth import Auth
 from helper.db_manager import DBManager
@@ -16,6 +17,7 @@ import os
 import requests
 import time
 import binascii
+import uuid
 
 # Upload Folder Configuration
 APP_ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -534,42 +536,82 @@ def insecure_file_upload():
     else:
         uploaded_file = request.files['file']
 
+        # Check if file is selected
+        if not uploaded_file or uploaded_file.filename == '':
+            result = "No file selected!"
+            return render_template('vulnerabilities/insecure-file-upload.html', msg=result)
+
+        # Check file size (limit to 5MB)
+        uploaded_file.seek(0, os.SEEK_END)
+        file_size = uploaded_file.tell()
+        uploaded_file.seek(0)
+        if file_size > 5 * 1024 * 1024:  # 5MB limit
+            result = "File too large! Maximum size is 5MB."
+            return render_template('vulnerabilities/insecure-file-upload.html', msg=result)
+
+        # Sanitize filename
+        original_filename = secure_filename(uploaded_file.filename)
+        if not original_filename:
+            result = "Invalid filename!"
+            return render_template('vulnerabilities/insecure-file-upload.html', msg=result)
+
+        # Generate random filename to prevent direct access
+        file_extension = os.path.splitext(original_filename)[1].lower()
+        random_filename = str(uuid.uuid4()) + file_extension
+
         if session['level'] == 0:
-            if uploaded_file == '':
-                result = "No file selected!"
+            # Level 0: Basic validation with allowed extensions
+            allowed_extensions = {'.jpg', '.jpeg', '.png', '.gif', '.bmp'}
+            if file_extension not in allowed_extensions:
+                result = "File format not supported! Only image files are allowed."
                 return render_template('vulnerabilities/insecure-file-upload.html', msg=result)
 
-            full_filename = os.path.join(app.config['UPLOAD_FOLDER'], uploaded_file.filename)
+            full_filename = os.path.join(app.config['UPLOAD_FOLDER'], random_filename)
             uploaded_file.save(full_filename)
             result = "File uploaded successfully!"
 
         elif session['level'] == 1:
-            ext = uploaded_file.filename.split('.')[1]
-
-            if uploaded_file.filename == '':
-                result = "No file selected!"
+            # Level 1: Extension check with improved validation
+            allowed_extensions = {'.jpg', '.jpeg', '.png', '.gif', '.bmp'}
+            if file_extension not in allowed_extensions:
+                result = "File format not supported! Only image files are allowed."
                 return render_template('vulnerabilities/insecure-file-upload.html', msg=result)
-            elif ext != 'img' and ext != 'jpg' and ext != 'jpeg' and ext != 'png':
-                result = "File format not supported!"
-            else:
-                full_filename = os.path.join(app.config['UPLOAD_FOLDER'], uploaded_file.filename)
-                uploaded_file.save(full_filename)
-                result = "File uploaded successfully!"
+
+            full_filename = os.path.join(app.config['UPLOAD_FOLDER'], random_filename)
+            uploaded_file.save(full_filename)
+            result = "File uploaded successfully!"
 
         elif session['level'] == 2:
-            binary = uploaded_file.read(3)
-
-            if uploaded_file.filename == '':
-                result = "No file selected!"
+            # Level 2: Magic number validation with proper logic
+            uploaded_file.seek(0)
+            binary = uploaded_file.read(10)  # Read more bytes for better validation
+            uploaded_file.seek(0)
+            
+            hex_signature = binascii.hexlify(binary).decode('ascii')
+            
+            # Proper magic number validation
+            valid_signatures = [
+                'ffd8ff',      # JPEG
+                '89504e47',    # PNG
+                '47494638',    # GIF
+                '424d',        # BMP
+            ]
+            
+            is_valid_image = any(hex_signature.startswith(sig) for sig in valid_signatures)
+            
+            if not is_valid_image:
+                result = "Invalid file format! Only valid image files are allowed."
                 return render_template('vulnerabilities/insecure-file-upload.html', msg=result)
 
-            elif (b'ffd8ff' or b'89504e') in binascii.hexlify(binary):
-                full_filename = os.path.join(app.config['UPLOAD_FOLDER'], uploaded_file.filename)
-                uploaded_file.save(full_filename)
-                result = "File uploaded successfully!"
+            # Additional extension check
+            allowed_extensions = {'.jpg', '.jpeg', '.png', '.gif', '.bmp'}
+            if file_extension not in allowed_extensions:
+                result = "File extension not allowed!"
+                return render_template('vulnerabilities/insecure-file-upload.html', msg=result)
 
-            else:
-                result = "Try Harder!"
+            full_filename = os.path.join(app.config['UPLOAD_FOLDER'], random_filename)
+            uploaded_file.save(full_filename)
+            result = "File uploaded successfully!"
 
         return render_template('vulnerabilities/insecure-file-upload.html', msg=result)
 
