@@ -26,7 +26,7 @@ context = ('certificate/server.crt', 'certificate/server.key')
 
 # Initialize Flask
 app = Flask(__name__, static_folder='Static', static_url_path='')
-app.secret_key = 'l0G1n_53cR37_k3y'
+app.secret_key = os.environ.get('FLASK_SECRET_KEY', 'l0G1n_53cR37_k3y')
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 
 # Limiter
