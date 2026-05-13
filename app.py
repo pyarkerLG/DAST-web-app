@@ -16,6 +16,9 @@ import os
 import requests
 import time
 import binascii
+import ipaddress
+import socket
+from urllib.parse import urlparse
 
 # Upload Folder Configuration
 APP_ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -38,6 +41,53 @@ dbm = DBManager()
 mongo_dbm = MongoDBManager()
 funcs = functioning
 Jinja2 = Environment()
+
+# SSRF Protection Function
+def is_safe_url(url):
+    """
+    Validates URL to prevent SSRF attacks by checking:
+    1. Only HTTP/HTTPS schemes are allowed
+    2. No access to private/internal IP addresses
+    3. No access to localhost or loopback addresses
+    4. URL must be properly formatted
+    """
+    try:
+        parsed = urlparse(url)
+        
+        # Only allow HTTP and HTTPS schemes
+        if parsed.scheme not in ['http', 'https']:
+            return False
+        
+        # Ensure hostname is present
+        if not parsed.hostname:
+            return False
+        
+        # Resolve hostname to IP address
+        try:
+            ip = socket.gethostbyname(parsed.hostname)
+            ip_obj = ipaddress.ip_address(ip)
+            
+            # Block private, loopback, and reserved IP addresses
+            if ip_obj.is_private or ip_obj.is_loopback or ip_obj.is_reserved:
+                return False
+                
+            # Block localhost variations
+            if parsed.hostname.lower() in ['localhost', '127.0.0.1', '::1']:
+                return False
+                
+            # Block internal domains
+            if any(internal in parsed.hostname.lower() for internal in ['internal', 'local', 'intranet']):
+                return False
+                
+        except (socket.gaierror, ValueError):
+            # If hostname resolution fails, block the request
+            return False
+        
+        return True
+        
+    except Exception:
+        # If URL parsing fails, block the request
+        return False
 
 '''
 Difficulty      Levels
@@ -750,8 +800,12 @@ def check_stock():
             if len(product.split("@")) > 1:
                 product = product.split("@")[1]
 
+        # Validate URL to prevent SSRF attacks
+        if not is_safe_url(product):
+            return "Invalid URL: Access to internal resources is not allowed", 400
+
         try:
-            data = requests.get(product).content
+            data = requests.get(product, timeout=5).content
             return data
         except requests.RequestException:
             pass
