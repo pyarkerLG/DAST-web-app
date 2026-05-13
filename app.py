@@ -577,6 +577,7 @@ def insecure_file_upload():
 # Brute Force
 @app.route('/brute-force', methods=['POST', 'GET'])
 @is_logged
+@limiter.limit("5/minute")
 def brute_force():
     result = None
     if len(request.form) < 1:
