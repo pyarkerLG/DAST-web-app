@@ -619,58 +619,96 @@ def directory_traversal():
         image_name = request.args.get('image')
         if image_name == "NoneType":
             return render_template("vulnerabilities/directory-traversal.html")
-        elif session['level'] == 0:
+        
+        # Define safe base directory and allowed files
+        safe_base_dir = os.path.join(APP_ROOT, 'Static', 'Images')
+        allowed_files = ["cat.jpg", "dog.jpg", "monkey.jpg"]
+        
+        def is_safe_path(filename, base_dir):
+            """Validate that the requested file is safe and within allowed directory"""
+            # Normalize the filename to prevent path traversal
+            filename = os.path.normpath(filename)
+            
+            # Check if filename contains any path separators (reject any path components)
+            if os.path.sep in filename or (os.path.altsep and os.path.altsep in filename):
+                return False
+            
+            # Check against allowlist
+            if filename not in allowed_files:
+                return False
+            
+            # Construct full path and resolve it
+            full_path = os.path.join(base_dir, filename)
+            real_path = os.path.realpath(full_path)
+            real_base = os.path.realpath(base_dir)
+            
+            # Ensure the resolved path is within the base directory
+            return real_path.startswith(real_base + os.path.sep) or real_path == real_base
+        
+        def safe_read_file(filename):
+            """Safely read a file from the allowed directory"""
+            if not is_safe_path(filename, safe_base_dir):
+                return None
+            
+            try:
+                full_path = os.path.join(safe_base_dir, filename)
+                with open(full_path, "r") as f:
+                    return f.read()
+            except (FileNotFoundError, PermissionError, OSError):
+                return None
+        
+        if session['level'] == 0:
             if image_name in ["cat", "dog", "monkey"]:
                 image_name = image_name + ".jpg"
-                path = os.path.join("/Images", image_name)
-                return render_template("vulnerabilities/directory-traversal.html", user_image=path)
+                if is_safe_path(image_name, safe_base_dir):
+                    path = os.path.join("/Static/Images", image_name)
+                    return render_template("vulnerabilities/directory-traversal.html", user_image=path)
+                else:
+                    return render_template("vulnerabilities/directory-traversal.html", msg="Access denied")
             else:
-                try:
-                    f = open(image_name, "r")
-                    result = f.read()
+                # For demonstration purposes, still attempt to read but with proper validation
+                result = safe_read_file(image_name)
+                if result is not None:
                     return render_template("vulnerabilities/directory-traversal.html", msg=result)
-                except FileNotFoundError:
-                    return render_template("vulnerabilities/directory-traversal.html", msg="File not Found")
+                else:
+                    return render_template("vulnerabilities/directory-traversal.html", msg="File not Found or Access denied")
         elif session['level'] == 1:
             if image_name in ["cat", "dog", "monkey"]:
                 image_name = image_name + ".jpg"
-                path = os.path.join("/Images", image_name)
-                return render_template("vulnerabilities/directory-traversal.html", user_image=path)
-            elif "../" in image_name:
-                image_name = image_name.replace("../", "")
-                try:
-                    f = open(image_name, "r")
-                    result = f.read()
-                    return render_template("vulnerabilities/directory-traversal.html", msg=result)
-                except FileNotFoundError:
-                    return render_template("vulnerabilities/directory-traversal.html", msg="File not Found")
+                if is_safe_path(image_name, safe_base_dir):
+                    path = os.path.join("/Static/Images", image_name)
+                    return render_template("vulnerabilities/directory-traversal.html", user_image=path)
+                else:
+                    return render_template("vulnerabilities/directory-traversal.html", msg="Access denied")
             else:
-                try:
-                    f = open(image_name, "r")
-                    result = f.read()
+                # Remove the weak "../" filtering and use proper validation
+                result = safe_read_file(image_name)
+                if result is not None:
                     return render_template("vulnerabilities/directory-traversal.html", msg=result)
-                except FileNotFoundError:
-                    return render_template("vulnerabilities/directory-traversal.html", msg="File not Found")
+                else:
+                    return render_template("vulnerabilities/directory-traversal.html", msg="File not Found or Access denied")
         elif session['level'] == 2:
             if image_name in ["cat", "dog", "monkey"]:
                 image_name = image_name + ".jpg"
-                path = os.path.join("/Images", image_name)
-                return render_template("vulnerabilities/directory-traversal.html", user_image=path)
-
-            elif '%' in image_name:
-                try:
-                    url = parse.unquote(image_name)
-
-                    f = open(url, 'r')
-                    result = f.read()
-
-                except error:
-                    result = "Try Harder"
-
+                if is_safe_path(image_name, safe_base_dir):
+                    path = os.path.join("/Static/Images", image_name)
+                    return render_template("vulnerabilities/directory-traversal.html", user_image=path)
+                else:
+                    return render_template("vulnerabilities/directory-traversal.html", msg="Access denied")
             else:
-                result = "Try Harder"
-
-            return render_template('vulnerabilities/directory-traversal.html', msg=result)
+                # Handle URL decoding safely
+                if '%' in image_name:
+                    try:
+                        decoded_name = parse.unquote(image_name)
+                        result = safe_read_file(decoded_name)
+                        if result is not None:
+                            return render_template('vulnerabilities/directory-traversal.html', msg=result)
+                        else:
+                            return render_template('vulnerabilities/directory-traversal.html', msg="File not Found or Access denied")
+                    except Exception:
+                        return render_template('vulnerabilities/directory-traversal.html', msg="Invalid input")
+                else:
+                    return render_template('vulnerabilities/directory-traversal.html', msg="Try Harder")
 
 
 # CSRF
