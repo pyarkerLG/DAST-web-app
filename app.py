@@ -775,7 +775,7 @@ def ssti():
         name = request.form.get('name')
 
         if session['level'] == 0:
-            msg = Jinja2.from_string('Hey, ' + str(name) + "!").render()
+            msg = Jinja2.from_string('Hey, {{ name }}!').render(name=name)
         elif session['level'] == 1:
             filters = ["config", "_", '"']
 
@@ -784,7 +784,7 @@ def ssti():
                     msg = "Try Harder"
                     return render_template('vulnerabilities/ssti.html', msg=msg)
 
-            msg = Jinja2.from_string('Hey, ' + str(name) + "!").render()
+            msg = Jinja2.from_string('Hey, {{ name }}!').render(name=name)
         elif session['level'] == 2:
             return render_template('vulnerabilities/under-construction.html')
 
