@@ -845,7 +845,7 @@ def jwt_tokens():
 
         resp = make_response(render_template('vulnerabilities/jwt-tokens.html', msg=msg, level=session['level']))
         if jwt_token != "":
-            resp.set_cookie('jwt_token', jwt_token)
+            resp.set_cookie('jwt_token', jwt_token, httponly=True, secure=True, samesite='Strict')
 
         return resp
 
@@ -877,7 +877,7 @@ def insecure_deserialization():
 
             resp = make_response(render_template("vulnerabilities/insecure-deserialization.html", level=session['level'], user=user))
         
-            resp.set_cookie('user_cookie', serialization_cookie)
+            resp.set_cookie('user_cookie', serialization_cookie, httponly=True, secure=True, samesite='Strict')
 
             return resp
 
@@ -895,7 +895,7 @@ def insecure_deserialization():
 
             resp = make_response(render_template("vulnerabilities/insecure-deserialization.html", level=session['level'], user=user))
         
-            resp.set_cookie('user_cookie', serialization_cookie)
+            resp.set_cookie('user_cookie', serialization_cookie, httponly=True, secure=True, samesite='Strict')
 
             return resp
         
