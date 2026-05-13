@@ -1,8 +1,8 @@
 # Imports
 import sqlite3
+import bcrypt
 
 from helper.db_manager import DBManager
-from hashlib import md5
 
 
 # Global Objects
@@ -148,10 +148,8 @@ def secure_login(username, password):
             data = cur.fetchone()
             password_db = data[1]
 
-            password = md5(bytes(password, encoding='utf-8')).hexdigest()
-
-            # Check Passwords
-            if password == password_db:
+            # Check Passwords using bcrypt
+            if bcrypt.checkpw(password.encode('utf-8'), password_db.encode('utf-8')):
                 return True
     
     except Exception as e:
