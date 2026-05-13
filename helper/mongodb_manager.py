@@ -14,10 +14,13 @@ class MongoDBManager:
 
     def check_login_low(self, username):
 
-        try:
-            username = json.loads(username)
-        except Exception:
-            username = username
+        # Validate that username is a string to prevent NoSQL injection
+        if not isinstance(username, str):
+            return []
+        
+        # Reject any JSON-like input that could contain operators
+        if username.strip().startswith('{') or username.strip().startswith('['):
+            return []
 
         query = {"username": username}
 
@@ -34,19 +37,25 @@ class MongoDBManager:
     
     def check_login_medium(self, username, password):
 
-        try:
-            username = json.loads(username)
-        except Exception:
-            username = username
+        # Validate that username is a string to prevent NoSQL injection
+        if not isinstance(username, str):
+            return []
+        
+        # Validate that password is a string to prevent NoSQL injection
+        if not isinstance(password, str):
+            return []
+        
+        # Reject any JSON-like input that could contain operators
+        if username.strip().startswith('{') or username.strip().startswith('['):
+            return []
+            
+        if password.strip().startswith('{') or password.strip().startswith('['):
+            return []
 
-        try:
-            password = json.loads(password)
-        except Exception:
-            password_hash = md5(bytes(password, encoding='utf-8')).hexdigest()
-            password = password_hash
+        # Always hash the password server-side
+        password_hash = md5(bytes(password, encoding='utf-8')).hexdigest()
 
-
-        query = {"username": username, "password": password}
+        query = {"username": username, "password": password_hash}
 
         print("Query", query)
 
