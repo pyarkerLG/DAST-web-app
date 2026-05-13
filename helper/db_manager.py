@@ -88,6 +88,17 @@ class DBManager:
             self.close_db_connection()
             return data
 
+    def get_user_id_by_username(self, username):
+        self.create_db_connection()
+        result = self.cur.execute('SELECT userid FROM users WHERE username = ?', (username,))
+        
+        if type(result) != 'NoneType':
+            data = self.cur.fetchone()
+            self.close_db_connection()
+            if data:
+                return data[0]
+        return None
+
     def get_names(self):
         self.create_db_connection()
         result = self.cur.execute("SELECT name from names")

@@ -310,8 +310,16 @@ def sensitive_data_exposure_low_user():
 
     user_id = request.args.get('userid')
 
-    if int(user_id) == 1:
-        user_id = 2
+    # Get current user's username from JWT token
+    try:
+        current_username = jwt.decode_auth_token(session['auth'])['sub']
+        current_user_id = dbm.get_user_id_by_username(current_username)
+        
+        # Only allow users to access their own data
+        if int(user_id) != current_user_id:
+            return render_template('vulnerabilities/sensitive-data-exposure-medium.html', msg="Unauthorized: You can only access your own data")
+    except Exception as e:
+        return render_template('vulnerabilities/sensitive-data-exposure-medium.html', msg="Authentication error")
 
     data = dbm.get_user_data(userid=user_id)
 
@@ -327,8 +335,19 @@ def sensitive_data_exposure_low_admin():
 
     user_id = request.args.get('userid')
 
-    if int(user_id) != 1:
-        return render_template('vulnerabilities/sensitive-data-exposure-medium.html', msg="Invalid Admin ID")
+    # Get current user's username from JWT token and verify admin access
+    try:
+        current_username = jwt.decode_auth_token(session['auth'])['sub']
+        current_user_id = dbm.get_user_id_by_username(current_username)
+        
+        # Only allow admin (user_id=1) to access admin data
+        if current_user_id != 1:
+            return render_template('vulnerabilities/sensitive-data-exposure-medium.html', msg="Unauthorized: Admin access required")
+            
+        if int(user_id) != 1:
+            return render_template('vulnerabilities/sensitive-data-exposure-medium.html', msg="Invalid Admin ID")
+    except Exception as e:
+        return render_template('vulnerabilities/sensitive-data-exposure-medium.html', msg="Authentication error")
 
     data = dbm.get_user_data(userid=user_id)
 
@@ -344,8 +363,19 @@ def sensitive_data_exposure_low_admin_config():
 
     user_id = request.args.get('userid')
 
-    if int(user_id) != 1:
-        return render_template('vulnerabilities/sensitive-data-exposure-medium.html', msg="Invalid Admin ID")
+    # Get current user's username from JWT token and verify admin access
+    try:
+        current_username = jwt.decode_auth_token(session['auth'])['sub']
+        current_user_id = dbm.get_user_id_by_username(current_username)
+        
+        # Only allow admin (user_id=1) to access admin config
+        if current_user_id != 1:
+            return render_template('vulnerabilities/sensitive-data-exposure-medium.html', msg="Unauthorized: Admin access required")
+            
+        if int(user_id) != 1:
+            return render_template('vulnerabilities/sensitive-data-exposure-medium.html', msg="Invalid Admin ID")
+    except Exception as e:
+        return render_template('vulnerabilities/sensitive-data-exposure-medium.html', msg="Authentication error")
 
     msg = "Here are the credentials for dev\n dev-user : BSYpUzIU0yDvvJ3"
 
